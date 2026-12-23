@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>نئووا | سینما به روایت ما</title>
+    @if($screen === "/")
+        <meta name="description" content="در نئووا نقد فیلم بخوان، فیلم‌های دیده‌شده را ثبت کن و از صحنه‌هایی بنویس که در خاطرت مانده‌اند.">
+    @endif
     <link rel="icon" href="/logo/Neova-PNG/01-Spectator/brand/symbol-512.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script>window.cinema = {{ Js::from($state + ['authError' => $errors->any() ? (old('name') ? 'register' : 'join') : null]) }};</script>
