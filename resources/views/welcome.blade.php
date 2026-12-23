@@ -3,26 +3,26 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>سینمالاگ | سینما به روایت ما</title>
-    <link rel="icon" href="/mark.svg">
+    <title>نئووا | سینما به روایت ما</title>
+    <link rel="icon" href="/logo/Neova-PNG/01-Spectator/brand/symbol-512.png">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script>window.cinema = {{ Js::from($state + ['authError' => $errors->any() ? (old('name') ? 'register' : 'join') : null]) }};</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body x-data="cinemalog" @class(['journal' => in_array($screen, ['/', 'login'], true)])>
+<body x-data="cinemalog">
 @include('icons')
 <header class="relative z-10 site-surface">
     <div class="wrap flex h-17 items-center gap-2 sm:gap-4 md:h-19 lg:gap-12" @click.outside="menu=false">
         <button class="md:hidden" aria-label="منو" @click="menu=!menu" :aria-expanded="menu"><svg><use href="#menu"/></svg></button>
-        <a href="/" class="flex items-center gap-1 sm:gap-2 text-xl sm:text-2xl font-black md:text-[28px]"><img src="/mark.svg" alt="" class="w-8 sm:w-9 md:w-10">سینمالاگ</a>
-        <nav :class="menu ? 'flex' : 'hidden'" class="absolute inset-x-0 top-full flex-col gap-6 site-surface p-6 font-medium text-gray-300 md:static md:flex md:flex-row md:p-0 lg:gap-9" @click="menu=false">
-            <a class="home-link" href="/">خانه</a>
-            <a href="/#movies">فیلم‌ها</a>
+        <a href="/" class="shrink-0"><img src="/logo/Neova-PNG/01-Spectator/brand/horizontal-fa-512.png" alt="نئووا" class="w-24 sm:w-32"></a>
+        <nav :class="menu ? 'flex' : 'hidden'" class="absolute inset-x-0 top-full flex-col gap-6 site-surface p-6 font-medium text-copy md:static md:flex md:flex-row md:p-0 lg:gap-9" @click="menu=false">
+            <a @class(['text-clay' => $screen === '/']) href="/">خانه</a>
+            <a href="/#movies" @class(['text-clay' => $film !== null])>فیلم‌ها</a>
             <a href="/#lists">لیست‌ها</a>
             <a href="/#reviews">روایت‌ها</a>
         </nav>
         <div class="ms-auto flex items-center gap-2 sm:gap-4 lg:gap-7">
-            <button @click="open('search')" aria-label="جستجو" class="flex items-center gap-3 text-sm text-gray-400 md:rounded-full md:bg-white/7 md:px-4 md:py-2.5 lg:w-58">
+            <button @click="open('search')" aria-label="جستجو" class="flex items-center gap-3 text-sm text-muted md:rounded-full md:bg-ink/5 md:px-4 md:py-2.5 lg:w-58">
                 <svg><use href="#search"/></svg><span class="hidden lg:block">جستجوی فیلم‌ها...</span>
             </button>
             <button @click="name ? location.assign('/library') : open('join')" class="flex items-center gap-2 text-sm font-bold sm:text-base">
@@ -49,9 +49,9 @@
         <h2 class="mb-6">نقدهای عمومی</h2>
         <p x-show="!community.length">هنوز نقدی منتشر نشده.</p>
         <template x-for="item in community">
-            <a class="mb-6 flex items-start gap-5 border-b border-white/10 pb-6" :href="'/films/'+item.id">
+            <a class="mb-6 flex items-start gap-5 border-b border-ink/15 pb-6" :href="'/films/'+item.id">
                 <img class="poster max-w-24" :src="byId(item.id).poster" :alt="byId(item.id).title">
-                <div><b x-text="byId(item.id).title"></b> <span class="text-gold" x-text="item.rating?'★ '+item.rating:''"></span><p class="mt-3 leading-8 wrap-anywhere text-gray-300" x-text="item.body"></p></div>
+                <div><b x-text="byId(item.id).title"></b> <span class="text-clay" x-text="item.rating?'★ '+item.rating:''"></span><p class="mt-3 leading-8 wrap-anywhere text-copy" x-text="item.body"></p></div>
             </a>
         </template>
     </section>
@@ -100,7 +100,7 @@
                         <img class="poster mb-3" :src="item.poster" alt="">
                         <strong class="block" x-text="item.title"></strong>
                         <small class="text-[#71695d]" x-text="item.year.toLocaleString('fa-IR',{useGrouping:false})"></small>
-                        <span class="float-left font-bold text-clay" x-show="score(item)" x-text="'★ '+score(item).toLocaleString('fa-IR',{maximumFractionDigits:1})" :title="editorial.some(r=>r.id===item.id && r.rating)?'امتیاز سینمالاگ از ۵':'میانگین کاربران از ۵'"></span>
+                        <span class="float-left font-bold text-clay" x-show="score(item)" x-text="'★ '+score(item).toLocaleString('fa-IR',{maximumFractionDigits:1})" :title="editorial.some(r=>r.id===item.id && r.rating)?'امتیاز نئووا از ۵':'میانگین کاربران از ۵'"></span>
                     </a>
                 </template>
             </div>
@@ -109,7 +109,7 @@
         @if(count($state['editorial']))
             <section class="border-t py-8">
                 <div class="mb-5 flex items-center justify-between">
-                    <h2>نقدهای سینمالاگ</h2>
+                    <h2>نقدهای نئووا</h2>
                     <button class="text-clay" @click="readReview(true)">نقد تصادفی ↗</button>
                 </div>
                 <div class="grid gap-6 md:grid-cols-3">
@@ -126,14 +126,14 @@
             <section id="reviews">
                 <div class="heading"><h2><svg><use href="#comment"/></svg>روایت‌های شما</h2>@auth<button @click="friends=!friends" x-text="friends?'همه':'دنبال‌شده‌ها'"></button>@endauth</div>
                 <button x-cloak x-show="!friends&&!community.length" class="text-clay" @click="open('write')">اولین روایت را تو بنویس ←</button>
-                <p x-show="friends&&!feed.length" class="text-gray-400">از صفحه‌ی نقدها روی نام نویسنده بزن و او را دنبال کن.</p>
+                <p x-show="friends&&!feed.length" class="text-muted">از صفحه‌ی نقدها روی نام نویسنده بزن و او را دنبال کن.</p>
                 <template x-for="review in (friends?feed:community.slice(0,6))">
                     <article class="mb-5 flex gap-5 border-b border-black/15 pb-5">
                         <button class="w-22 shrink-0 self-start" @click="location.assign('/films/'+review.id+'#review-'+review.user_id)"><img class="poster" :src="byId(review.id).poster" :alt="byId(review.id).title"></button>
                         <div>
                             <button class="text-lg font-bold" @click="location.assign('/films/'+review.id+'#review-'+review.user_id)" x-text="byId(review.id).title"></button>
-                            <div class="my-1 flex gap-3 text-sm text-gray-400"><a :href="review.user_id?'/members/'+review.user_id:null" x-text="review.user"></a><span class="text-gold" x-text="'★'.repeat(Math.floor(review.rating))"></span></div>
-                            <p class="line-clamp-4 leading-8 wrap-anywhere text-gray-300" x-text="review.body"></p>
+                            <div class="my-1 flex gap-3 text-sm text-muted"><a :href="review.user_id?'/members/'+review.user_id:null" x-text="review.user"></a><span class="text-clay" x-text="'★'.repeat(Math.floor(review.rating))"></span></div>
+                            <p class="line-clamp-4 leading-8 wrap-anywhere text-copy" x-text="review.body"></p>
                         </div>
                     </article>
                 </template>
@@ -154,7 +154,7 @@
 @endif
 </main>
 <div x-cloak x-show="notice" x-transition role="status" class="fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-xl bg-white px-6 py-3 text-center text-sm font-bold text-black shadow-xl" x-text="notice"></div>
-<footer class="border-t border-white/10 py-7 text-center text-sm text-gray-400">سینمالاگ · سینما به روایت ما</footer>
+<footer class="border-t border-ink/15 py-7 text-center text-sm text-muted"><img class="mx-auto mb-2 w-24" src="/logo/Neova-PNG/01-Spectator/brand/horizontal-en-512.png" alt="Neova">سینما به روایت ما</footer>
 @include('dialog')
 </body>
 </html>

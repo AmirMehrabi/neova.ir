@@ -36,7 +36,7 @@ Alpine.data('cinemalog', () => ({
             else this.open('join');
         }
         if(this.screen==='login'||this.authError) this.open(this.authError||'join');
-        if(this.selected!==null) document.title=this.film.title+' | سینمالاگ';
+        if(this.selected!==null) document.title=this.film.title+' | نئووا';
     },
     get entry(){return this.entries.find(row=>row.film===this.film.id)||{}},
     get statsForFilm(){return this.stats.find(row=>row.film===this.film.id)},
