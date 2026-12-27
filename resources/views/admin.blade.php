@@ -1,6 +1,6 @@
 <x-layout title="مدیریت نوا"><h1>مدیریت نوا</h1>
 <div class="flex flex-wrap gap-4">@foreach($stats as $name=>$n)<b>{{ $name }} · {{ \App\Support\Persian::num($n) }}</b>@endforeach</div>
-<nav class="tabs"><a href="/admin/artists">هنرمندان و مالکیت</a><a href="/admin/albums">آلبوم‌ها</a><a href="/admin/upload">بارگذاری گروهی</a>@foreach($tabs as $k=>$label)<a class="{{ $k===$tab?'chosen':'' }}" href="/admin/{{ $k }}">{{ $label }}</a>@endforeach</nav>
+<nav class="tabs"><a href="/admin/submissions">بررسی مشارکت‌ها</a><a href="/admin/artists">هنرمندان و مالکیت</a><a href="/admin/albums">آلبوم‌ها</a><a href="/admin/upload">بارگذاری گروهی</a>@foreach($tabs as $k=>$label)<a class="{{ $k===$tab?'chosen':'' }}" href="/admin/{{ $k }}">{{ $label }}</a>@endforeach</nav>
 @if($tab==='users')<form class="mb-4 flex gap-2"><input class="flex-1 rounded bg-panel px-4" name="q" placeholder="نام یا ایمیل"><button class="btn">جستجو</button></form>@endif
 @if($tab==='genres')<form class="box mb-4 flex flex-wrap gap-2" method="post" action="/admin/action">@csrf<input name="name" required placeholder="نام سبک"><input name="reason" required placeholder="دلیل"><button class="btn" name="action" value="genre">افزودن سبک</button></form>@endif
 @forelse($items as $item)

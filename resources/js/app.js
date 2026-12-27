@@ -1,9 +1,10 @@
+import releaseStudio from './release';
 import Alpine from 'alpinejs';
 import player from './player';
 import wave from './wave';
-import { audioPreview, uploader, processing, batchUpload } from './upload';
+import { audioPreview, uploader, processing } from './upload';
+Alpine.data('releaseStudio', releaseStudio);
 Alpine.data('audioPreview', audioPreview);
-Alpine.data('batchUpload', batchUpload);
 Alpine.data('wave', wave);
 Alpine.data('uploader', uploader);
 Alpine.data('processing', processing);

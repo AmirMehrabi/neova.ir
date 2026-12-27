@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Track;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -82,5 +83,42 @@ class Media
             $disk->delete([$mp3, $wave]);
             throw $e;
         }
+    }
+
+    public static function inspect(UploadedFile $file, User $viewer): array
+    {
+        $input = ['-protocol_whitelist', 'file', '-format_whitelist', 'mp3,wav,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2', '-i', $file->path()];
+        $probe = new Process([config('neova.ffprobe'), '-v', 'error', ...$input, '-show_entries', 'format=duration:format_tags=title,artist,album,track,disc,genre,comment,description,date,album_artist,composer,copyright,keywords:stream=codec_type:stream_tags=title,artist,album,track,disc,genre,comment,description,date,album_artist,composer,copyright,keywords:stream_disposition=attached_pic', '-of', 'json']);
+        $probe->setTimeout(20)->run();
+        $data = json_decode($probe->getOutput(), true);
+        abort_unless($probe->isSuccessful() && in_array('audio', array_column($data['streams'] ?? [], 'codec_type')), 422);
+        $audio = collect($data['streams'])->firstWhere('codec_type', 'audio');
+        $tags = array_change_key_case($data['format']['tags'] ?? []) + array_change_key_case($audio['tags'] ?? []);
+        $title = $tags['title'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $cover = null;
+        if (collect($data['streams'])->contains(fn ($s) => $s['disposition']['attached_pic'] ?? false)) {
+            $image = new Process([config('neova.ffmpeg'), '-v', 'error', ...$input, '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=800:800:force_original_aspect_ratio=decrease', '-f', 'image2pipe', '-c:v', 'mjpeg', 'pipe:1']);
+            if ($image->setTimeout(20)->run() === 0) {
+                $cover = 'data:image/jpeg;base64,'.base64_encode($image->getOutput());
+            }
+        }
+
+        return [
+            'date' => $tags['date'] ?? '',
+            'albumArtist' => $tags['album_artist'] ?? '',
+            'composer' => $tags['composer'] ?? '',
+            'copyright' => $tags['copyright'] ?? '',
+            'tags' => $tags['keywords'] ?? '',
+            'title' => $title,
+            'cover' => $cover,
+            'genre' => $tags['genre'] ?? '',
+            'description' => $tags['description'] ?? $tags['comment'] ?? '',
+            'artist' => $tags['artist'] ?? '',
+            'album' => $tags['album'] ?? '',
+            'number' => (int) ($tags['track'] ?? 0),
+            'disc' => max(1, (int) ($tags['disc'] ?? 1)),
+            'seconds' => round((float) ($data['format']['duration'] ?? 0)),
+            'duplicate' => Track::visible($viewer)->where('search_key', Persian::key($title))->exists(),
+        ];
     }
 }

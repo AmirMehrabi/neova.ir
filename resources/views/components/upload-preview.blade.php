@@ -15,7 +15,7 @@
 </div>
 <h2 class="truncate text-lg font-bold" dir="auto" x-text="row.title || row.file.name"></h2>
 <p class="break-words text-sm text-gray-200" x-text="[row.artist,row.album,row.genre,row.number && 'قطعه ' + row.number,row.disc && 'دیسک ' + row.disc].filter(Boolean).join(' · ')"></p>
-<p class="break-all text-xs text-gray-300" dir="auto" x-text="row.file.name"></p>
+<p class="break-all text-xs text-gray-300" dir="auto" x-text="row.filename || row.file.name"></p>
 </div>
 <div class="col-span-2 min-w-0 sm:col-span-1">
 <audio controls preload="none" dir="ltr" class="h-10 w-full [color-scheme:dark]" :aria-label="'پیش‌نمایش ' + row.title" x-on:error="unsupported=true"></audio>

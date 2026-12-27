@@ -22,11 +22,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MusicController extends Controller
 {
-    public function upload(?Track $track = null): View
+    public function upload(Track $track): View
     {
-        if ($track) {
-            Gate::authorize('update', $track);
-        }
+        Gate::authorize('update', $track);
 
         return view('upload', ['track' => $track, 'genres' => Genre::orderBy('name')->get()]);
     }
@@ -36,6 +34,9 @@ class MusicController extends Controller
         $new = ! $track;
         $track ??= new Track(['user_id' => $r->user()->id]);
         $track->fill($r->only('title', 'genre_id', 'description', 'visibility'));
+        if ($r->has('metadata')) {
+            $track->metadata = json_encode($r->validated('metadata'), JSON_UNESCAPED_UNICODE);
+        }
         if ($r->hasFile('artwork')) {
             $track->artwork_path = Media::image($r->file('artwork'));
         }

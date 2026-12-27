@@ -16,6 +16,11 @@ class Track extends Model
 {
     use SoftDeletes;
 
+    public const FILE_FIELDS = [
+        'filename' => 'نام فایل', 'artist' => 'هنرمند آهنگ', 'album' => 'نام آلبوم', 'albumArtist' => 'هنرمند آلبوم',
+        'genre' => 'سبک فایل', 'date' => 'سال یا تاریخ', 'composer' => 'آهنگساز', 'copyright' => 'حق نشر',
+    ];
+
     protected $with = ['artist'];
 
     public function artist(): BelongsTo
@@ -38,7 +43,7 @@ class Track extends Model
         return $this->artist ?? $this->user;
     }
 
-    protected $hidden = ['original_audio_path', 'stream_audio_path', 'waveform_path'];
+    protected $hidden = ['checksum', 'metadata', 'original_audio_path', 'stream_audio_path', 'waveform_path'];
 
     protected function casts(): array
     {

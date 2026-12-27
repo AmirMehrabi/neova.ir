@@ -6,6 +6,7 @@ use App\Http\Controllers\BrowseController as Browse;
 use App\Http\Controllers\CatalogController as Catalog;
 use App\Http\Controllers\CollectionController as Lists;
 use App\Http\Controllers\MusicController as Music;
+use App\Http\Controllers\ReleaseController as Releases;
 use App\Http\Controllers\SocialController as Social;
 use Illuminate\Support\Facades\Route;
 
@@ -15,7 +16,7 @@ Route::get('/artists/{artist:slug}/{tab?}', [Catalog::class, 'show'])->whereIn('
 Route::get('/albums/{playlist:slug}', [Lists::class, 'show']);
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/studio/catalog', [Catalog::class, 'manage']);
-    Route::get('/studio/batch', [Catalog::class, 'batch']);
+    Route::get('/studio/batch', [Releases::class, 'editor']);
     Route::post('/studio/inspect', [Catalog::class, 'inspect'])->middleware('throttle:50,1,inspect');
     Route::post('/studio/artists/{artist:slug}', [Catalog::class, 'save']);
     Route::post('/artists/{artist:slug}/{action}', [Catalog::class, 'interact'])->whereIn('action', ['follow', 'claim']);
@@ -46,7 +47,17 @@ Route::get('/tracks/{track:slug}/waveform', [Music::class, 'stream']);
 Route::post('/tracks/{track:slug}/plays', [Music::class, 'play'])->middleware('throttle:60,1,plays');
 Route::put('/tracks/{track:slug}/progress', [Music::class, 'progress'])->middleware(['auth', 'throttle:90,1,progress']);
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/upload', [Music::class, 'upload']);
+    Route::get('/upload', [Releases::class, 'editor']);
+    Route::get('/studio/submissions', [Releases::class, 'index']);
+    Route::get('/admin/submissions', [Releases::class, 'index'])->middleware('can:admin');
+    Route::post('/studio/releases', [Releases::class, 'create'])->middleware('throttle:15,60,release');
+    Route::prefix('studio/releases/{release}')->whereNumber('release')->group(function () {
+        Route::get('/', [Releases::class, 'editor']);
+        Route::get('/status', [Releases::class, 'status']);
+        Route::get('/files/{file}/{kind}', [Releases::class, 'preview']);
+        Route::post('/files', [Releases::class, 'stage'])->middleware('throttle:90,60,staging');
+        Route::post('/', [Releases::class, 'save'])->middleware('throttle:120,1,release-save');
+    });
     Route::get('/studio/tracks/{track:slug}/edit', [Music::class, 'upload']);
     Route::post('/tracks', [Music::class, 'store'])->middleware('throttle:50,1,uploads');
     Route::patch('/tracks/{track:slug}', [Music::class, 'store']);
@@ -85,7 +96,7 @@ Route::get('/feed', [Browse::class, 'feed'])->middleware('auth');
 Route::get('/studio/{tab?}', [Browse::class, 'studio'])->whereIn('tab', ['overview', 'tracks', 'stats'])->middleware(['auth', 'verified']);
 Route::middleware(['auth', 'verified', 'can:admin'])->group(function () {
     Route::get('/admin/reports/{report}/stream', [Admin::class, 'preview']);
-    Route::get('/admin/upload', [Catalog::class, 'batch']);
+    Route::get('/admin/upload', [Releases::class, 'editor']);
     Route::get('/admin/{section}', [Catalog::class, 'manage'])->whereIn('section', ['artists', 'albums', 'ownership']);
     Route::get('/admin/artists/create', [Catalog::class, 'manage']);
     Route::post('/admin/artists', [Catalog::class, 'save']);
