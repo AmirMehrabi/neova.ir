@@ -137,11 +137,12 @@ class CatalogController extends Controller
     {
         $r->validate(['audio' => 'required|file|extensions:wav,flac,ogg,m4a,mp3|max:'.config('neova.audio_mb') * 1024]);
         $input = ['-protocol_whitelist', 'file', '-format_whitelist', 'mp3,wav,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2', '-i', $r->file('audio')->path()];
-        $probe = new Process([config('neova.ffprobe'), '-v', 'error', ...$input, '-show_entries', 'format=duration:format_tags=title,artist,album,track,disc:stream=codec_type:stream_disposition=attached_pic', '-of', 'json']);
+        $probe = new Process([config('neova.ffprobe'), '-v', 'error', ...$input, '-show_entries', 'format=duration:format_tags=title,artist,album,track,disc,genre,comment,description:stream=codec_type:stream_tags=title,artist,album,track,disc,genre,comment,description:stream_disposition=attached_pic', '-of', 'json']);
         $probe->setTimeout(20)->run();
         $data = json_decode($probe->getOutput(), true);
         abort_unless($probe->isSuccessful() && in_array('audio', array_column($data['streams'] ?? [], 'codec_type')), 422);
-        $tags = array_change_key_case($data['format']['tags'] ?? []);
+        $audio = collect($data['streams'])->firstWhere('codec_type', 'audio');
+        $tags = array_change_key_case($data['format']['tags'] ?? []) + array_change_key_case($audio['tags'] ?? []);
         $title = $tags['title'] ?? pathinfo($r->file('audio')->getClientOriginalName(), PATHINFO_FILENAME);
         $cover = null;
         if (collect($data['streams'])->contains(fn ($s) => $s['disposition']['attached_pic'] ?? false)) {
@@ -151,6 +152,6 @@ class CatalogController extends Controller
             }
         }
 
-        return response()->json(['title' => $title, 'cover' => $cover, 'artist' => $tags['artist'] ?? '', 'album' => $tags['album'] ?? '', 'number' => (int) ($tags['track'] ?? 0), 'disc' => max(1, (int) ($tags['disc'] ?? 1)), 'seconds' => round((float) ($data['format']['duration'] ?? 0)), 'duplicate' => Track::visible($r->user())->where('search_key',Persian::key($title))->exists()]);
+        return response()->json(['title' => $title, 'cover' => $cover, 'genre' => $tags['genre'] ?? '', 'description' => $tags['description'] ?? $tags['comment'] ?? '', 'artist' => $tags['artist'] ?? '', 'album' => $tags['album'] ?? '', 'number' => (int) ($tags['track'] ?? 0), 'disc' => max(1, (int) ($tags['disc'] ?? 1)), 'seconds' => round((float) ($data['format']['duration'] ?? 0)), 'duplicate' => Track::visible($r->user())->where('search_key', Persian::key($title))->exists()]);
     }
 }

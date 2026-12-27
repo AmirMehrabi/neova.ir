@@ -59,9 +59,9 @@ class CatalogTest extends TestCase
         $this->get('/admin/upload')->assertOk();
         $this->get('/albums/'.$album->slug)->assertOk();
         $file = Storage::disk('local')->path('test.wav');
-        (new Process(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'anoisesrc=duration=1', '-metadata', 'title=Wave', $file]))->mustRun();
+        (new Process(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'anoisesrc=duration=1', '-metadata', 'title=Wave', '-metadata', 'genre=Jazz', '-metadata', 'comment=Live', $file]))->mustRun();
         $upload = fn () => new UploadedFile($file, 'test.wav', null, null, true);
-        $this->postJson('/studio/inspect', ['audio' => $upload()])->assertOk()->assertJsonPath('title', 'Wave');
+        $this->postJson('/studio/inspect', ['audio' => $upload()])->assertOk()->assertJsonPath('title', 'Wave')->assertJsonPath('genre', 'Jazz')->assertJsonPath('description', 'Live');
         $data = ['title' => 'ابر', 'artist_id' => $artist->id, 'genre_id' => Genre::create(['name' => 'جاز'])->id, 'visibility' => 'private', 'album_id' => $album->id, 'rights' => 1];
         $this->actingAs($member)->postJson('/tracks', $data + ['audio' => $upload()])->assertForbidden();
         $this->actingAs($admin)->postJson('/tracks', $data + ['audio' => $upload()])->assertCreated();
