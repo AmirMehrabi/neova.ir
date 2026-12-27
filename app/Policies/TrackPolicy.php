@@ -9,7 +9,7 @@ class TrackPolicy
 {
     public function update(User $user, Track $item): bool
     {
-        return $user->id === $item->user_id;
+        return $user->role === 'admin' || ($item->artist ? $item->artist->manages($user) : $user->id === $item->user_id);
     }
 
     public function view(?User $user, Track $item): bool

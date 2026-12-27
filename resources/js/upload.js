@@ -44,7 +44,7 @@ export function uploader() {
                     for (let i = 0; i < 60; i++) {
                         const data = await this.api(url + '/status');
                         if (data.processing_status === 'ready') {
-                            this.visit(url);
+                            this.visit(xhr.response.destination || url);
                             return;
                         }
                         if (data.processing_status === 'failed') {
@@ -85,6 +85,103 @@ export function processing(url) {
         },
         destroy() {
             clearInterval(this.timer);
+        },
+    };
+}
+
+export function batchUpload() {
+    const post = async (url, data) => {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')
+                    .content,
+            },
+            body: data,
+        });
+        if (!response.ok) throw new Error('خطا در بررسی یا بارگذاری فایل');
+        return response.json();
+    };
+    return {
+        rows: [],
+        busy: false,
+        notice: '',
+        destination: '',
+        async inspectFiles(files) {
+            this.rows = [];
+            this.busy = true;
+            this.notice = '';
+            if (files.length > 30) {
+                this.notice = 'حداکثر ۳۰ فایل انتخاب کنید.';
+                this.busy = false;
+                return;
+            }
+            for (const file of files) {
+                const form = new FormData();
+                form.set('audio', file);
+                try {
+                    const info = await post('/studio/inspect', form);
+                    if (this.rows.some((r) => r.title === info.title))
+                        info.duplicate = true;
+                    this.rows.push({
+                        ...info,
+                        file,
+                        key: this.rows.length,
+                        status: '',
+                    });
+                } catch {
+                    this.notice += ' بررسی نشد · ' + file.name;
+                }
+            }
+            this.rows.sort((a, b) => a.disc - b.disc || a.number - b.number);
+            const first = this.rows[0];
+            const match = [...this.$refs.albums.options].find(
+                (o) =>
+                    first?.album === o.dataset.title &&
+                    first?.artist === o.dataset.name,
+            );
+            if (match && !location.search)
+                this.$refs.albums.value = match.value;
+            this.busy = false;
+        },
+        async sendBatch(form) {
+            if (this.busy) return;
+            this.busy = true;
+            const album = this.$refs.albums.selectedOptions[0];
+            for (const row of this.rows) {
+                if (row.done) continue;
+                row.status = 'در حال ارسال';
+                try {
+                    const body = new FormData();
+                    for (const [key, value] of Object.entries({
+                        title: row.title,
+                        audio: row.file,
+                        genre_id: form.elements.genre_id.value,
+                        artist_id: album.dataset.artist,
+                        album_id: album.value,
+                        disc: row.disc,
+                        rights: 1,
+                        visibility: 'private',
+                    }))
+                        body.set(key, value);
+                    if (row.cover)
+                        body.set(
+                            'artwork',
+                            await (await fetch(row.cover)).blob(),
+                            'cover.jpg',
+                        );
+                    await post('/tracks', body);
+                    row.done = true;
+                    row.status = 'در صف پردازش';
+                } catch {
+                    row.status = 'ناموفق؛ دوباره تلاش کنید';
+                    break;
+                }
+            }
+            this.destination = album.dataset.url;
+            this.notice = 'تا پایان پردازش، آلبوم خصوصی می‌ماند.';
+            this.busy = false;
         },
     };
 }

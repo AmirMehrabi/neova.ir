@@ -8,6 +8,8 @@
 <small class="my-2 block text-muted" dir="ltr">MP3 · WAV · FLAC · M4A · OGG · {{ config('neova.audio_mb') }} MB</small>
 <input x-ref="file" name="audio" type="file" accept=".mp3,.wav,.flac,.m4a,.ogg" required @change="filename()"></label>
 @endif
+<a href="/studio/catalog" class="btn">هنرمندان و آلبوم‌ها</a> <a href="/studio/batch" class="btn">بارگذاری گروهی</a>
+<x-credits :track="$track"/>
 <label>عنوان آهنگ<input x-ref="title" name="title" maxlength="150" value="{{ $track?->title }}" required></label>
 <label>کاور<input name="artwork" type="file" accept="image/*" @change="preview=$el.files.length?URL.createObjectURL($el.files[0]):''"></label>
 <img x-show="preview" :src="preview||null" alt="" class="size-28 rounded object-cover">

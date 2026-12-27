@@ -1,10 +1,10 @@
 <x-layout title="استودیوی هنرمندان">
 <h1>استودیوی هنرمندان</h1>
-<nav class="tabs">@foreach(['overview'=>'مرور کلی','tracks'=>'آهنگ‌ها','stats'=>'آمار'] as $key=>$name)<a href="/studio/{{ $key }}" class="{{ $key===$tab?'chosen':'' }}">{{ $name }}</a>@endforeach<a href="/upload">+ بارگذاری</a></nav>
+<nav class="tabs"><a href="/studio/catalog">هنرمندان و آلبوم‌ها</a><a href="/studio/batch">بارگذاری گروهی</a>@foreach(['overview'=>'مرور کلی','tracks'=>'آهنگ‌ها','stats'=>'آمار'] as $key=>$name)<a href="/studio/{{ $key }}" class="{{ $key===$tab?'chosen':'' }}">{{ $name }}</a>@endforeach<a href="/upload">+ بارگذاری</a></nav>
 @if($tab!=='tracks')
 <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">@foreach($stats as $name=>$number)<div class="box">{{ $name }}<b class="mt-2 block text-2xl">{{ \App\Support\Persian::num($number) }}</b></div>@endforeach</div>
 <section class="box mb-6">
-<h2>پخش روزانه</h2><nav class="tabs">@foreach([7=>'۷ روز',30=>'۳۰ روز',0=>'همیشه'] as $d=>$name)<a class="{{ $days===$d?'chosen':'' }}" href="?days={{ $d }}">{{ $name }}</a>@endforeach</nav>
+<h2>پخش روزانه</h2><nav class="tabs"><a href="/studio/catalog">هنرمندان و آلبوم‌ها</a><a href="/studio/batch">بارگذاری گروهی</a>@foreach([7=>'۷ روز',30=>'۳۰ روز',0=>'همیشه'] as $d=>$name)<a class="{{ $days===$d?'chosen':'' }}" href="?days={{ $d }}">{{ $name }}</a>@endforeach</nav>
 <div class="flex h-40 items-end gap-1 overflow-x-auto" dir="ltr">
 @forelse($daily as $day=>$value)
 <div class="min-w-10 flex-1 text-center text-xs"><span>{{ \App\Support\Persian::num($value) }}</span><div class="my-2 rounded-t bg-accent" style="height:{{ round(105*$value/$daily->max()) }}px"></div><small x-text="date('{{ $day }}')"></small></div>

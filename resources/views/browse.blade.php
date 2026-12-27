@@ -18,7 +18,7 @@
 @foreach($groups as $kind=>$items)
 @if($items->count())
 <section class="mb-10" data-list>
-<div class="mb-5 flex items-center gap-4"><h2>{{ $tabs[$kind]??'آهنگ‌ها' }}</h2>
+<div class="mb-5 flex items-center gap-4"><h2>{{ ['members'=>'کاربران','musicians'=>'هنرمندان دنبال‌شده'][$kind]??$tabs[$kind]??'آهنگ‌ها' }}</h2>
 @if($items->first() instanceof \App\Models\Track)<button class="btn" @click="playList($el)">پخش همه</button>
 @if($kind==='history')<form action="/library/history" method="post" @submit="if(!confirm('تاریخچه پاک شود؟'))$event.preventDefault()">@csrf @method('DELETE')<button>پاک کردن تاریخچه</button></form>@endif
 @endif</div>

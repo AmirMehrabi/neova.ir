@@ -8,7 +8,7 @@
 <button class="btn" @click="share(song($el),true)">پیوند زمان‌دار</button>
 @endif
 <button class="btn" @click="options(song($el))">+ لیست پخش و صف</button>
-@if(auth()->id()===$track->user_id)<a class="btn" href="/studio/tracks/{{ $track->slug }}/edit">ویرایش</a>
+@if(auth()->user()?->can('update',$track))<a class="btn" href="/studio/tracks/{{ $track->slug }}/edit">ویرایش</a>
 @else<button @click="report('track',{{ $track->id }})">گزارش</button>@endif
 <span class="ms-auto text-muted">{{ \App\Support\Persian::num($track->plays_count) }} پخش</span>
 </div>

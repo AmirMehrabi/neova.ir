@@ -16,6 +16,28 @@ class Track extends Model
 {
     use SoftDeletes;
 
+    protected $with = ['artist'];
+
+    public function artist(): BelongsTo
+    {
+        return $this->belongsTo(Artist::class);
+    }
+
+    public function credits(): BelongsToMany
+    {
+        return $this->belongsToMany(Artist::class)->withPivot('credit', 'approved');
+    }
+
+    public function releases(): BelongsToMany
+    {
+        return $this->belongsToMany(Playlist::class)->where('type', 'album');
+    }
+
+    public function performer(): Artist|User
+    {
+        return $this->artist ?? $this->user;
+    }
+
     protected $hidden = ['original_audio_path', 'stream_audio_path', 'waveform_path'];
 
     protected function casts(): array
@@ -101,6 +123,6 @@ class Track extends Model
 
     public function card(): array
     {
-        return ['id' => $this->id, 'title' => $this->title, 'url' => $this->url(), 'cover' => $this->cover(true), 'artist' => $this->user->name, 'profile' => $this->user->url(), 'private' => $this->visibility === 'private', 'duration' => $this->duration_ms / 1000];
+        return ['id' => $this->id, 'title' => $this->title, 'url' => $this->url(), 'cover' => $this->cover(true), 'artist' => $this->performer()->name, 'profile' => $this->performer()->url(), 'private' => $this->visibility === 'private', 'duration' => $this->duration_ms / 1000];
     }
 }

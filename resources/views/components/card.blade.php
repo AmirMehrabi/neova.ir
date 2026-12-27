@@ -1,8 +1,8 @@
 @props(['item','mix'=>null])
 @php($song=$item instanceof \App\Models\Track)
-@php($person=$item instanceof \App\Models\User)
+@php($person=$item instanceof \App\Models\User || $item instanceof \App\Models\Artist)
 @php($genre=$item instanceof \App\Models\Genre)
-@php($url=$genre?'/genres/'.$item->slug:$item->url())
+@php($url=$genre?'/genres/'.$item->slug:($item instanceof \App\Models\Playlist && $item->album?'/albums/'.$item->slug:$item->url()))
 <article class="group min-w-0 shrink-0 snap-start" @if($song) data-song="{{ json_encode($item->card()) }}" @endif>
 <div class="relative aspect-square overflow-hidden bg-panel {{ $person?'rounded-full':'rounded-[5px]' }}">
 <img src="{{ $person?$item->avatar():($genre?$item->tracks->first()?->cover(true):$item->cover(true)) }}" alt="" class="size-full object-cover" loading="lazy">
@@ -23,5 +23,5 @@
 @endif
 </div>
 <a href="{{ $url }}" class="mt-2 block truncate text-sm font-bold">{{ $item->name??$item->title }} @if($person && $item->is_verified_artist)<x-icon name="badge-check" class="inline size-4 fill-blue-500"/>@endif</a>
-@if($person)<x-follow :artist="$item"/>@elseif(!$genre)<a href="{{ $item->user->url() }}" class="block truncate text-sm font-medium text-muted">{{ $item->user->name }} {{ $item->visibility==='private'?'· خصوصی':'' }}</a>@endif
+@if($person)<x-follow :artist="$item"/>@elseif(!$genre)<a href="{{ $item->performer()->url() }}" class="block truncate text-sm font-medium text-muted">{{ $item->performer()->name }} {{ $item->visibility==='private'?'· خصوصی':'' }}</a>@endif
 </article>

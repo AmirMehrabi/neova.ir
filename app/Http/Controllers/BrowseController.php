@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Artist;
 use App\Models\Comment;
 use App\Models\Genre;
 use App\Models\Play;
@@ -36,11 +37,11 @@ class BrowseController extends Controller
         $likes = $u?->likes()->visible()->cards()->orderByPivot('created_at', 'desc')->limit(12)->get() ?? collect();
         $history = $u?->history()->visible($u)->cards()->orderByPivot('updated_at', 'desc')->limit(12)->get() ?? collect();
         $genres = $likes->concat($history)->pluck('genre_id')->countBy()->sortDesc()->keys()->take(4);
-        $picks = $base()->where(fn ($q) => $q->whereIn('genre_id', $genres)->orWhereIn('user_id', $follow))->latest('published_at')->limit(12)->get();
+        $picks = $base()->where(fn ($q) => $q->whereIn('artist_id', DB::table('artist_followers')->where('user_id', $u?->id)->select('artist_id'))->orWhereIn('genre_id', $genres)->orWhereIn('user_id', $follow))->latest('published_at')->limit(12)->get();
         $avoid = $history->isNotEmpty() ? $history : $trending;
         $avoidIds = $avoid->take(4)->pluck('id');
         $picks = $picks->concat($featured)->concat($trending)->concat($new)->unique('id')->sortBy(fn ($t) => $avoidIds->contains($t->id))->take(12)->values();
-        $artists = User::active()->whereHas('tracks', fn ($t) => $t->visible())->whereNotIn('id', $follow)->when($u, fn ($q) => $q->whereKeyNot($u->id))->withCount(['followers', 'tracks' => fn ($t) => $t->visible()])->orderByDesc('followers_count')->limit(16)->get();
+        $artists = Artist::listed()->whereHas('tracks', fn ($t) => $t->visible())->when($u, fn ($q) => $q->whereDoesntHave('followers', fn ($f) => $f->whereKey($u->id)))->withCount(['followers', 'tracks' => fn ($t) => $t->visible()])->orderByDesc('followers_count')->limit(16)->get();
         $friends = $base()->whereHas('likes', fn ($q) => $q->whereIn('users.id', $follow))->latest()->limit(12)->get();
         $albums = $this->lists()->visible()->where('type', 'album')->limit(12)->get();
         $mixes = $this->lists()->visible()->where('type', 'playlist')->withCount(['tracks as matches' => fn ($q) => $q->visible()->whereIn('genre_id', $genres)])->reorder()->orderByDesc('matches')->limit(12)->get();
@@ -56,18 +57,19 @@ class BrowseController extends Controller
         $term = '%'.str_replace(['%', '_'], ['', ''], $key).'%';
         $match = fn ($q) => $q->where('search_key', 'like', $term);
         $byArtist = fn ($q) => $q->where(fn ($q) => $q->where('search_key', 'like', $term)->orWhere('username', 'like', $term));
-        $tracks = Track::visible()->cards()->where(fn ($q) => $q->where($match)->orWhereHas('user', $byArtist)->orWhereHas('genre', $match)->orWhereHas('tags', $match))->latest('published_at');
+        $tracks = Track::visible()->cards()->where(fn ($q) => $q->where($match)->orWhereHas('artist', $match)->orWhereHas('credits', fn ($c) => $c->where('approved', true)->where($match))->orWhereHas('user', $byArtist)->orWhereHas('genre', $match)->orWhereHas('tags', $match))->latest('published_at');
         $users = User::active()->where($byArtist);
-        $lists = $this->lists()->visible()->where(fn ($q) => $q->where($match)->orWhereHas('user', $byArtist));
+        $profiles = Artist::listed()->where($match);
+        $lists = $this->lists()->visible()->where(fn ($q) => $q->where($match)->orWhereHas('album.artist', $match)->orWhereHas('user', $byArtist));
         if ($r->is('*/suggestions')) {
-            return response()->json(collect()->concat($tracks->limit(5)->get()->map(fn ($t) => ['title' => $t->title.' · '.$t->user->name, 'url' => $t->url()]))->concat($users->limit(3)->get()->map(fn ($u) => ['title' => $u->name, 'url' => $u->url()]))->concat($lists->limit(3)->get()->map(fn ($p) => ['title' => $p->title, 'url' => $p->url()])));
+            return response()->json(collect()->concat($tracks->limit(5)->get()->map(fn ($t) => ['title' => $t->title.' · '.$t->performer()->name, 'url' => $t->url()]))->concat($profiles->limit(3)->get()->map(fn ($a) => ['title' => $a->name, 'url' => $a->url()]))->concat($users->limit(3)->get()->map(fn ($u) => ['title' => $u->name, 'url' => $u->url()]))->concat($lists->limit(3)->get()->map(fn ($p) => ['title' => $p->title, 'url' => $p->url()])));
         }
         $tabs = ['all' => 'همه', 'tracks' => 'آهنگ‌ها', 'artists' => 'هنرمندان', 'album' => 'آلبوم‌ها', 'playlist' => 'لیست‌های پخش'];
         $tab = $r->query('type', 'all');
         abort_unless(isset($tabs[$tab]), 404);
         $groups = [];
-        foreach (['tracks' => $tracks, 'artists' => $users, 'album' => (clone $lists)->where('type', 'album'), 'playlist' => $lists->where('type', 'playlist')] as $type => $query) {
-            if ($tab === 'all' || $type === $tab) {
+        foreach (['tracks' => $tracks, 'artists' => $profiles, 'members' => $users, 'album' => (clone $lists)->where('type', 'album'), 'playlist' => $lists->where('type', 'playlist')] as $type => $query) {
+            if ($tab === 'all' || $type === $tab || ($tab === 'artists' && $type === 'members')) {
                 $groups[$type] = $query->paginate($tab === 'all' ? 8 : 24, ['*'], $type)->withQueryString();
             }
         }
@@ -81,12 +83,12 @@ class BrowseController extends Controller
         $tabs = ['all' => 'همه', 'popular' => 'محبوب‌ترین‌ها', 'tracks' => 'آهنگ‌ها', 'albums' => 'آلبوم‌ها', 'playlists' => 'لیست‌های پخش', 'reposts' => 'بازنشرها', 'followers' => 'دنبال‌کنندگان', 'following' => 'دنبال‌شوندگان'];
         abort_unless(isset($tabs[$tab]), 404);
         $self = auth()->id() === $artist->id ? $artist : null;
-        $tracks = $artist->tracks()->visible($self)->cards();
+        $tracks = $artist->tracks()->where(fn ($q) => $q->whereNull('artist_id')->orWhereHas('artist', fn ($a) => $a->where('personal_id', $artist->id)))->visible($self)->cards();
         $groups = [];
         foreach ($tab === 'all' ? ['tracks', 'albums', 'playlists', 'reposts'] : [$tab] as $type) {
             $q = match ($type) {
                 'followers','following' => $artist->$type(),
-                'albums','playlists' => $this->lists()->where('user_id', $artist->id)->visible($self)->where('type', $type === 'albums' ? 'album' : 'playlist'),
+                'albums','playlists' => $this->lists()->where('user_id', $artist->id)->where(fn ($q) => $q->doesntHave('album')->orWhereHas('album.artist', fn ($a) => $a->where('personal_id', $artist->id)))->visible($self)->where('type', $type === 'albums' ? 'album' : 'playlist'),
                 'reposts' => $artist->reposts()->visible()->cards()->orderByPivot('created_at', 'desc'),
                 'popular' => $tracks->orderByDesc('plays_count'),
                 default => $tracks->latest('published_at')
@@ -117,17 +119,23 @@ class BrowseController extends Controller
             $groups[$type] = $q->paginate($tab === 'all' ? 8 : 24, ['*'], $type)->withQueryString();
         }
 
+        if (in_array($tab, ['all', 'following'])) {
+            $tabs['musicians'] = 'هنرمندان دنبال‌شده';
+            $groups['musicians'] = Artist::listed()->whereHas('followers', fn ($f) => $f->whereKey($u->id))->paginate(24, ['*'], 'musicians')->withQueryString();
+            unset($tabs['musicians']);
+        }
+
         return view('browse', compact('groups', 'tabs', 'tab') + ['path' => '/library/', 'title' => 'کتابخانهٔ من']);
     }
 
     public function feed(Request $r): View
     {
         $ids = $r->user()->following()->pluck('users.id');
-        $uploads = Track::visible()->whereIn('user_id', $ids)->selectRaw('id as track_id,user_id,published_at as event_at,0 as repost');
+        $uploads = Track::visible()->where(fn ($q) => $q->whereIn('user_id', $ids)->orWhereIn('artist_id', DB::table('artist_followers')->where('user_id', $r->user()->id)->select('artist_id')))->selectRaw('id as track_id,user_id,published_at as event_at,0 as repost');
         $shares = DB::table('reposts')->whereIn('user_id', $ids)->whereIn('track_id', Track::visible()->select('id'))->selectRaw('track_id,user_id,created_at as event_at,1 as repost');
         $events = DB::query()->fromSub($uploads->toBase()->unionAll($shares), 'events')->orderByDesc('event_at')->orderByDesc('track_id')->orderByDesc('user_id')->orderByDesc('repost')->cursorPaginate(10);
         $tracks = Track::visible()->cards()->whereKey($events->pluck('track_id'))->get()->keyBy('id');
-        $people = User::active()->whereKey($ids)->get()->keyBy('id');
+        $people = User::active()->whereKey($events->pluck('user_id'))->get()->keyBy('id');
 
         return view('feed', compact('events', 'tracks', 'people'));
     }

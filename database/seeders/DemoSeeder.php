@@ -92,6 +92,7 @@ class DemoSeeder extends Seeder
                 }
             }
         }
+        $this->call([ArtistSeeder::class, AlbumSeeder::class]);
         Track::invalidate();
         $this->command->info('Local test credentials: '.$disk->path($accounts));
     }

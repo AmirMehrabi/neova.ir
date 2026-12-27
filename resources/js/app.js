@@ -1,7 +1,8 @@
 import Alpine from 'alpinejs';
 import player from './player';
 import wave from './wave';
-import { uploader, processing } from './upload';
+import { uploader, processing, batchUpload } from './upload';
+Alpine.data('batchUpload', batchUpload);
 Alpine.data('wave', wave);
 Alpine.data('uploader', uploader);
 Alpine.data('processing', processing);

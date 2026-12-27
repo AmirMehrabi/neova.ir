@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TrackRequest;
 use App\Jobs\ProcessTrack;
+use App\Models\Artist;
 use App\Models\Genre;
 use App\Models\Playlist;
 use App\Models\Tag;
@@ -46,7 +47,36 @@ class MusicController extends Controller
             $track->mime_type = $file->getMimeType();
         }
         DB::transaction(function () use ($r, $track) {
+            $r->validate(['artist_id' => 'nullable|integer', 'album_id' => 'nullable|integer', 'disc' => 'nullable|integer|min:1|max:999', 'credits' => 'nullable|array|max:30', 'credits.*.artist' => 'required|integer|exists:artists,id', 'credits.*.credit' => 'required|in:featured,producer,composer,lyrics']);
+            $artist = Artist::resolveFor($r->user(), $r->integer('artist_id') ?: $track->artist_id);
+            if ($track->exists && $track->artist_id !== $artist->id) {
+                abort_if($track->releases()->exists(), 422, 'ابتدا آهنگ را از آلبوم خارج کنید.');
+            }
+            if ($r->filled('album_id')) {
+                abort_unless(! $track->exists && $track->visibility === 'private', 422);
+            }
+            if ($track->artist_id !== $artist->id && ! $artist->owners()->exists()) {
+                $track->user_id = $r->user()->id;
+            }
+            $track->uploaded_by ??= $r->user()->id;
+            $track->artist_id = $artist->id;
+            $track->user_id = $artist->owners()->first()?->id ?? $track->user_id;
             $track->save();
+            if ($r->filled('album_id')) {
+                $album = Playlist::lockForUpdate()->where('type', 'album')->findOrFail($r->integer('album_id'));
+                Gate::authorize('update', $album);
+                abort_unless($album->album?->artist_id === $artist->id && $album->visibility === 'private', 403);
+                abort_if($album->tracks()->count() >= config('neova.playlist'), 422);
+                $album->tracks()->syncWithoutDetaching([$track->id => ['position' => 1 + (int) $album->tracks()->reorder()->max('position'), 'disc' => $r->integer('disc', 1)]]);
+            }
+            if ($r->has('credits') || $r->has('replace_credits')) {
+                $approved = $track->credits()->wherePivot('approved', true)->get()->map(fn ($a) => $a->id.'-'.$a->pivot->credit);
+                $track->credits()->detach();
+                foreach (collect($r->input('credits', []))->unique(fn ($c) => $c['artist'].'-'.$c['credit']) as $credit) {
+                    $other = Artist::findOrFail($credit['artist']);
+                    $track->credits()->attach($other->id, ['credit' => $credit['credit'], 'approved' => $other->manages($r->user()) || $approved->contains($other->id.'-'.$credit['credit'])]);
+                }
+            }
             $ids = [];
             foreach ($r->input('tags') ?? [] as $tag) {
                 $ids[] = Tag::firstOrCreate(['name' => $tag])->id;
@@ -56,7 +86,7 @@ class MusicController extends Controller
             ProcessTrack::dispatch($track->id);
         }
 
-        return $r->expectsJson() ? response()->json(['url' => $track->url()], $new ? 201 : 200) : redirect('/studio/tracks');
+        return $r->expectsJson() ? response()->json(['url' => $track->url(), 'destination' => $track->visibility === 'private' && $track->user_id !== $r->user()->id ? '/admin/tracks' : $track->url()], $new ? 201 : 200) : redirect('/studio/tracks');
     }
 
     public function show(Track $track): View
@@ -85,7 +115,7 @@ class MusicController extends Controller
         abort_unless(is_file($path), 404);
         $source = str($name)->after('thumb-')->toString();
         $viewer = auth()->user();
-        $visible = User::active()->where(fn ($q) => $q->where('avatar_path', $source)->orWhere('banner_path', $source))->exists()
+        $visible = Artist::listed()->where(fn ($q) => $q->where('avatar_path', $source)->orWhere('banner_path', $source))->exists() || User::active()->where(fn ($q) => $q->where('avatar_path', $source)->orWhere('banner_path', $source))->exists()
             || Track::visible($viewer)->where('artwork_path', $source)->exists()
             || Playlist::visible($viewer)->where('artwork_path', $source)->exists()
             || ($viewer && $viewer->tracks()->where('artwork_path', $source)->exists());

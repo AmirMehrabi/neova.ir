@@ -3,7 +3,13 @@
 <x-actions :track="$track"/>
 <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
 <section>
-<div class="mb-6 flex items-center gap-4"><img class="size-14 rounded-full object-cover" src="{{ $track->user->avatar() }}" alt=""><a href="{{ $track->user->url() }}">{{ $track->user->name }}</a><x-follow :artist="$track->user"/></div>
+<div class="mb-6 flex items-center gap-4"><img class="size-14 rounded-full object-cover" src="{{ $track->performer()->avatar() }}" alt=""><a href="{{ $track->performer()->url() }}">{{ $track->performer()->name }}</a><x-follow :artist="$track->performer()"/></div>
+@foreach($track->credits->where('pivot.approved',true) as $person)
+<a class="btn" href="{{ $person->url() }}">{{ ['featured'=>'خواننده مهمان','composer'=>'آهنگساز','lyrics'=>'ترانه‌سرا','producer'=>'تهیه‌کننده'][$person->pivot->credit] }} · {{ $person->name }}</a>
+@endforeach
+@foreach($track->releases()->visible(auth()->user())->get() as $release)
+<a class="btn" href="/albums/{{ $release->slug }}">آلبوم · {{ $release->title }}</a>
+@endforeach
 <p class="whitespace-pre-line break-words">{{ $track->description }}</p>
 @foreach($track->tags as $tag)<a class="btn my-3" href="/search?q={{ urlencode($tag->name) }}">#{{ $tag->name }}</a>@endforeach
 <h2 class="my-5">نظرات</h2>

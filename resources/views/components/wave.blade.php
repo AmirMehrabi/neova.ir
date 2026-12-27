@@ -5,7 +5,7 @@
 <div class="flex min-w-0 flex-1 flex-col justify-between gap-6">
 <div class="flex items-center gap-4">
 <button class="grid size-14 shrink-0 place-items-center rounded-full bg-accent" @click="playCard($el)" aria-label="پخش {{ $track->title }}"><x-icon name="play" class="size-6 fill-white" x-show="!playing||current?.id!=={{ $track->id }}"/><x-icon name="pause" class="fill-white" x-show="playing&&current?.id==={{ $track->id }}"/></button>
-<div class="min-w-0"><a class="text-sm" href="{{ $track->user->url() }}">{{ $track->user->name }}</a>
+<div class="min-w-0"><a class="text-sm" href="{{ $track->performer()->url() }}">{{ $track->performer()->name }}</a>
 <h2 class="truncate"><a href="{{ $track->url() }}">{{ $track->title }}</a></h2>
 <a class="text-xs text-gray-300" href="/genres/{{ $track->genre->slug }}">#{{ $track->genre->name }}</a></div>
 </div>

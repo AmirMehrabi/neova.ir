@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Album;
+use App\Models\Artist;
 use App\Models\Playlist;
 use App\Models\Track;
 use App\Support\Media;
@@ -16,11 +18,16 @@ class CollectionController extends Controller
 {
     public function show(Playlist $playlist): View
     {
+        abort_if(request()->is('albums/*') && ! $playlist->album, 404);
         Gate::authorize('view', $playlist);
-        $tracks = $playlist->tracks()->visible(auth()->id() === $playlist->user_id ? auth()->user() : null)->cards()->get();
+        $tracks = $playlist->tracks()->visible($playlist->user_id === auth()->id() ? auth()->user() : null)->cards()->get();
         $playlist->setRelation('tracks', $tracks);
+        $available = collect();
+        if ($playlist->album && Gate::allows('update', $playlist)) {
+            $available = Track::visible(auth()->user())->whereNotIn('id', $tracks->modelKeys())->when($playlist->album->format !== 'compilation' || auth()->user()->role !== 'admin', fn ($q) => $q->where('artist_id', $playlist->album->artist_id))->when($playlist->visibility === 'public', fn ($q) => $q->where('visibility', 'public'))->orderBy('title')->limit(500)->get();
+        }
 
-        return view('playlist', compact('playlist', 'tracks'));
+        return view('playlist', compact('playlist', 'tracks', 'available'));
     }
 
     public function store(Request $r, ?Playlist $playlist = null): JsonResponse|RedirectResponse
@@ -36,7 +43,24 @@ class CollectionController extends Controller
         $creating = ! $playlist;
         $list = DB::transaction(function () use ($playlist, $data, $r) {
             $list = $playlist ?? new Playlist(['user_id' => auth()->id()]);
-            $list->fill($data)->save();
+            $list->fill($data);
+            if ($list->type === 'album') {
+                $r->validate(['artist_id' => 'nullable|integer', 'label' => 'nullable|string|max:150', 'format' => 'nullable|in:'.implode(',', array_keys(Album::FORMATS))]);
+                $artist = Artist::resolveFor($r->user(), $r->integer('artist_id') ?: $list->album?->artist_id);
+                abort_if($list->album && $artist->id !== $list->album->artist_id, 422);
+                $list->user_id = $artist->owners()->first()?->id ?? $list->user_id;
+                if ($list->exists && $list->visibility === 'public' && $list->tracks()->where(fn ($q) => $q->where('processing_status', '!=', 'ready')->orWhere('hidden', true)->orWhere('visibility', 'private'))->exists()) {
+                    abort(422, 'ابتدا همه آهنگ‌ها را آماده و عمومی کنید.');
+                }
+                $list->save();
+                if ($list->album && $list->album->format === 'compilation' && $r->filled('format') && $r->format !== 'compilation') {
+                    abort_if($list->tracks()->where('artist_id', '!=', $artist->id)->exists(), 422);
+                }
+                $list->album()->updateOrCreate([], ['artist_id' => $artist->id] + $r->only('format', 'label'));
+                $list->unsetRelation('album');
+            } else {
+                $list->save();
+            }
             if ($r->filled('track_id')) {
                 $this->attach($list, Track::visible(auth()->user())->findOrFail($r->track_id));
             }
@@ -50,7 +74,10 @@ class CollectionController extends Controller
     private function attach(Playlist $list, Track $track): void
     {
         Gate::authorize('view', $track);
-        abort_if($list->type === 'album' && $track->user_id !== auth()->id(), 403);
+        if ($list->type === 'album') {
+            abort_unless($list->album && ($track->artist_id === $list->album->artist_id || (! $track->artist_id && $track->user_id === $list->user_id) || ($list->album->format === 'compilation' && auth()->user()->role === 'admin')), 403);
+            abort_if($list->visibility === 'public' && $track->visibility !== 'public', 422);
+        }
         if ($list->tracks()->whereKey($track->id)->exists()) {
             return;
         }
@@ -91,6 +118,7 @@ class CollectionController extends Controller
 
     public function save(Request $r, Playlist $playlist): JsonResponse
     {
+        abort_if(request()->is('albums/*') && ! $playlist->album, 404);
         Gate::authorize('view', $playlist);
         abort_if($playlist->visibility !== 'public', 403);
         $rel = $r->user()->savedLists();

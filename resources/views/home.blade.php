@@ -14,7 +14,7 @@
 <x-shelf title="میکس‌های مخصوص تو" :items="$mixes" :mix="true"/>
 @if($hero=$featured->last())
 <a href="{{ $hero->url() }}" class="relative flex min-h-56 items-center justify-between overflow-hidden rounded bg-gradient-to-l from-[#40172b] to-[#100d19] p-6 sm:p-9">
-<div><span class="text-sm text-orange-200">منتخب نوا</span><h2 class="my-3 text-3xl">{{ $hero->title }}</h2><p>{{ $hero->user->name }}</p></div>
+<div><span class="text-sm text-orange-200">منتخب نوا</span><h2 class="my-3 text-3xl">{{ $hero->title }}</h2><p>{{ $hero->performer()->name }}</p></div>
 <img class="w-2/5 max-w-48 rounded shadow-2xl" src="{{ $hero->cover() }}" alt=""></a>
 @endif
 <x-shelf title="تازه منتشر شده" :items="$new"/>
