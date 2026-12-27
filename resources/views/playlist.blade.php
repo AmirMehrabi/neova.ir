@@ -5,6 +5,9 @@
 </div></section>
 <div data-list class="mx-auto max-w-3xl space-y-5">
 <div class="flex flex-wrap gap-2">@if(count($tracks))<button class="primary" @click="playList($el)">پخش همه</button><button class="btn" @click="playList($el,true)">پخش تصادفی</button>@endif
+@if($playlist->album && auth()->check())
+<a class="btn" href="/metadata/album/{{ $playlist->id }}">@can('update',$playlist) ویرایش اطلاعات آلبوم @else پیشنهاد ویرایش آلبوم @endcan</a>
+@endif
 @if($playlist->visibility==='public')
 <button class="btn" @click="saveList({{ $playlist->id }},'{{ $playlist->url() }}')" x-text="saved.includes({{ $playlist->id }})?'حذف از کتابخانه':'ذخیره در کتابخانه'"></button>
 <button class="btn" @click="share({url:'{{ $playlist->url() }}'})">اشتراک‌گذاری</button>@endif</div>
@@ -33,4 +36,7 @@
 @can('update',$playlist)
 @foreach([-1,1] as $delta)<button @disabled($loop->parent->index+$delta<0||$loop->parent->index+$delta>=count($tracks)) @click="order($el,{{ $loop->parent->index }},{{ $delta }})" aria-label="تغییر ترتیب">{{ $delta===1?'↓':'↑' }}</button>@endforeach
 <form method="post" action="{{ $playlist->url() }}/tracks/{{ $t->slug }}">@csrf @method('DELETE')<button aria-label="حذف آهنگ"><x-icon name="x"/></button></form>@endcan</div>
+@if($playlist->album && auth()->check())
+<a class="mb-3 inline-flex min-h-11 items-center text-sm text-orange-300" href="/metadata/track/{{ $t->id }}">@can('update',$t) ویرایش اطلاعات @else پیشنهاد ویرایش @endcan <span class="sr-only">{{ $t->title }}</span></a>
+@endif
 @empty<p class="notice">از منوی هر آهنگ، آن را به این مجموعه اضافه کن.</p>@endforelse</div></x-layout>

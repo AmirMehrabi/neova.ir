@@ -1,7 +1,22 @@
 <x-layout title="مدیریت آثار">
+@if(request()->is('admin/artists','admin/ownership'))
+<h1>{{ request()->is('admin/ownership')?'درخواست‌های مالکیت':'هنرمندان' }}</h1>
+<form class="mb-5 flex flex-wrap items-end gap-3" role="search">
+<label class="min-w-40 flex-1">نام یا شناسه هنرمند<input name="q" value="{{ request('q') }}"></label>
+<button class="primary">جستجو</button>
+<a class="btn" href="/admin/artists/create">+ هنرمند جدید</a>
+</form>
+<div class="box space-y-4"><h2>نتایج جستجو</h2>
+<x-artist-management :artists="$artists"/></div>
+
+{{ $artists->links() }}
+@else
+@if(request()->is('admin/artists/create'))<h1>{{ $edit?'ویرایش هنرمند':'هنرمند جدید' }}</h1>
+@else
 <h1>مدیریت آثار</h1>
 <nav class="tabs"><a href="/studio">استودیو</a><a href="/upload">تک‌آهنگ</a><a class="chosen" href="/studio/batch">بارگذاری گروهی</a>@can('admin')<a href="/admin/artists/create">+ هنرمند جدید</a><a href="/admin/tracks">مدیریت آهنگ‌ها</a>@endcan</nav>
-<div class="grid items-start gap-6 lg:grid-cols-2">
+@endif
+<div @class(['grid items-start gap-6 lg:grid-cols-2'=>!request()->is('admin/artists/create')])>
 <section class="space-y-5">
 @if($edit||auth()->user()->can('admin'))
 <form method="post" enctype="multipart/form-data" action="{{ $edit?'/studio/artists/'.$edit->slug:'/admin/artists' }}" class="box space-y-4">@csrf
@@ -17,16 +32,9 @@
 @can('admin')<label><input type="checkbox" name="verified" value="1" @checked($edit?->is_verified_artist)> نشان تأیید هنرمند</label>@endcan
 <button class="primary">ذخیره هنرمند</button></form>
 @endif
+@unless(request()->is('admin/artists/create'))
 <div class="box space-y-4"><h2>هنرمندان و مالکیت</h2>
-@forelse($artists as $profile)
-<details class="border-b border-white/10 py-3"><summary>{{ $profile->name }} · {{ $profile->owners->first()?->name??'مدیریت نوا' }} @if($profile->claims->count()) · درخواست جدید @endif</summary>
-<a class="btn" href="{{ $profile->url() }}">صفحه هنرمند</a> <a class="btn" href="/studio/catalog?edit={{ $profile->id }}">ویرایش</a>
-@can('admin')
-@foreach($profile->claims as $claim)<form method="post" action="/admin/ownership/{{ $profile->slug }}">@csrf<input type="hidden" name="email" value="{{ $claim->email }}">{{ $claim->name }} · {{ $claim->email }} <button name="reject" value="1" class="btn">رد درخواست</button></form>@endforeach
-<form class="mt-3 space-y-3" method="post" onsubmit="return confirm('تمام آثار و آلبوم‌های این هنرمند واگذار شوند؟')" action="/admin/ownership/{{ $profile->slug }}">@csrf
-<label>ایمیل حساب تأییدشده<input name="email" dir="ltr" type="email" required></label><button class="btn">انتقال مالکیت و همه آثار</button></form>
-@endcan</details>
-@empty<p>با اولین بارگذاری، نمایه هنری شما ایجاد می‌شود.</p>@endforelse</div>
+<x-artist-management :artists="$artists"/></div>
 </section>
 <section class="space-y-5">
 <div class="box space-y-4"><h2>آلبوم جدید</h2>
@@ -45,4 +53,6 @@
 <a href="/tracks/{{ $credit->slug }}">{{ $credit->title }}</a> · {{ $artists->find($credit->artist_id)->name }} · {{ $credit->credit }}
 <button class="btn">تأیید همکاری</button><button class="btn" name="reject" value="1">رد</button></form>
 @endforeach
-</section></div></x-layout>
+@endunless
+</section></div>@endif
+</x-layout>

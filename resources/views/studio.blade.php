@@ -1,6 +1,6 @@
 <x-layout title="استودیوی هنرمندان">
 <h1>استودیوی هنرمندان</h1>
-<nav class="tabs"><a href="/studio/submissions">آثار و مشارکت‌های من</a><a href="/studio/catalog">هنرمندان و آلبوم‌ها</a><a href="/studio/batch">بارگذاری گروهی</a>@foreach(['overview'=>'مرور کلی','tracks'=>'آهنگ‌ها','stats'=>'آمار'] as $key=>$name)<a href="/studio/{{ $key }}" class="{{ $key===$tab?'chosen':'' }}">{{ $name }}</a>@endforeach<a href="/upload">+ بارگذاری</a></nav>
+<nav class="tabs"><a href="/studio/edits">ویرایش‌های من</a><a href="/studio/submissions">آثار و مشارکت‌های من</a><a href="/studio/catalog">هنرمندان و آلبوم‌ها</a><a href="/studio/batch">بارگذاری گروهی</a>@foreach(['overview'=>'مرور کلی','tracks'=>'آهنگ‌ها','stats'=>'آمار'] as $key=>$name)<a href="/studio/{{ $key }}" class="{{ $key===$tab?'chosen':'' }}">{{ $name }}</a>@endforeach<a href="/upload">+ بارگذاری</a></nav>
 @if($tab!=='tracks')
 <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">@foreach($stats as $name=>$number)<div class="box">{{ $name }}<b class="mt-2 block text-2xl">{{ \App\Support\Persian::num($number) }}</b></div>@endforeach</div>
 <section class="box mb-6">

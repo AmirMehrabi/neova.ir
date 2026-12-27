@@ -7,6 +7,7 @@ use App\Models\Playlist;
 use App\Models\Track;
 use App\Models\User;
 use App\Support\Media;
+use App\Support\Persian;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,14 @@ class CatalogController extends Controller
 
     public function manage(Request $r): View
     {
+        if ($r->is('admin/artists', 'admin/ownership')) {
+            $r->validate(['q' => 'nullable|string|max:150']);
+            $artists = Artist::with('owners', 'claims')->when($r->is('admin/ownership'), fn ($q) => $q->has('claims'))
+                ->when($r->filled('q'), fn ($q) => $q->where('search_key', 'like', '%'.Persian::key($r->q).'%'))
+                ->orderBy('name')->paginate(20)->withQueryString();
+
+            return view('catalog', compact('artists'));
+        }
         $artists = Artist::choices($r->user())->with('owners', 'claims')->get();
         $edit = $r->filled('edit') ? $artists->firstWhere('id', $r->integer('edit')) : null;
         $albums = Playlist::whereHas('album', fn ($q) => $q->whereIn('artist_id', $artists->modelKeys()))->latest()->paginate(30);

@@ -1,6 +1,12 @@
 <x-layout :title="$track->title">
 <x-wave :track="$track" :markers="$comments->pluck('at_ms')->filter(fn($v)=>$v!==null)->values()"/>
 <x-actions :track="$track"/>
+@auth
+<div class="mb-5 flex flex-wrap gap-3">
+<a class="btn" href="/metadata/track/{{ $track->id }}">@can('update',$track) ویرایش اطلاعات @else پیشنهاد ویرایش @endcan</a>
+<a class="btn" href="/studio/edits">ویرایش‌های من</a>
+</div>
+@endauth
 <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
 <section>
 <div class="mb-6 flex items-center gap-4"><img class="size-14 rounded-full object-cover" src="{{ $track->performer()->avatar() }}" alt=""><a href="{{ $track->performer()->url() }}">{{ $track->performer()->name }}</a><x-follow :artist="$track->performer()"/></div>

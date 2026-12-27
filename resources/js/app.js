@@ -191,6 +191,8 @@ Alpine.data('neova', () => ({
                 Alpine.initTree(content);
             });
             this.$nextTick(() => {
+                if (dest.pathname.startsWith('/admin') || dest.pathname.startsWith('/metadata/'))
+                    content.focus({ preventScroll: true });
                 window.scrollTo(0, 0);
                 if (dest.hash)
                     document

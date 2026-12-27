@@ -7,6 +7,7 @@ use App\Models\Artist;
 use App\Models\Playlist;
 use App\Models\Track;
 use App\Support\Media;
+use App\Support\Metadata;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,7 @@ class CollectionController extends Controller
         $creating = ! $playlist;
         $list = DB::transaction(function () use ($playlist, $data, $r) {
             $list = $playlist ?? new Playlist(['user_id' => auth()->id()]);
+            $before = $playlist?->album ? Metadata::values(Playlist::lockForUpdate()->findOrFail($playlist->id)) : null;
             $list->fill($data);
             if ($list->type === 'album') {
                 $r->validate(['artist_id' => 'nullable|integer', 'label' => 'nullable|string|max:150', 'format' => 'nullable|in:'.implode(',', array_keys(Album::FORMATS))]);
@@ -58,6 +60,9 @@ class CollectionController extends Controller
                 }
                 $list->album()->updateOrCreate([], ['artist_id' => $artist->id] + $r->only('format', 'label'));
                 $list->unsetRelation('album');
+                if ($before) {
+                    Metadata::record($list, $before, Metadata::values($list->fresh()), 'ویرایش آلبوم');
+                }
             } else {
                 $list->save();
             }

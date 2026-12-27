@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\Track;
 use App\Models\User;
 use App\Support\Media;
+use App\Support\Metadata;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class MusicController extends Controller
             $track->mime_type = $file->getMimeType();
         }
         DB::transaction(function () use ($r, $track) {
+            $before = $track->exists ? Metadata::values(Track::lockForUpdate()->findOrFail($track->id)) : null;
             $r->validate(['artist_id' => 'nullable|integer', 'album_id' => 'nullable|integer', 'disc' => 'nullable|integer|min:1|max:999', 'credits' => 'nullable|array|max:30', 'credits.*.artist' => 'required|integer|exists:artists,id', 'credits.*.credit' => 'required|in:featured,producer,composer,lyrics']);
             $artist = Artist::resolveFor($r->user(), $r->integer('artist_id') ?: $track->artist_id);
             if ($track->exists && $track->artist_id !== $artist->id) {
@@ -81,7 +83,11 @@ class MusicController extends Controller
             $ids = [];
             foreach ($r->input('tags') ?? [] as $tag) {
                 $ids[] = Tag::firstOrCreate(['name' => $tag])->id;
-            }$track->tags()->sync($ids);
+            }
+            $track->tags()->sync($ids);
+            if ($before) {
+                Metadata::record($track, $before, Metadata::values($track->fresh()), 'ویرایش در استودیو');
+            }
         });
         if ($new) {
             ProcessTrack::dispatch($track->id);

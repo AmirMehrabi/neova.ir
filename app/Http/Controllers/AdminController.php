@@ -6,6 +6,7 @@ use App\Jobs\ProcessTrack;
 use App\Models\Comment;
 use App\Models\Genre;
 use App\Models\Play;
+use App\Models\Playlist;
 use App\Models\Report;
 use App\Models\Track;
 use App\Models\User;
@@ -32,21 +33,36 @@ class AdminController extends Controller
 
     public function index(Request $r, string $tab = 'overview'): View
     {
-        $tabs = ['overview' => 'عملیات', 'users' => 'کاربران', 'tracks' => 'آهنگ‌ها', 'comments' => 'نظرات', 'reports' => 'گزارش‌ها', 'genres' => 'سبک‌ها', 'featured' => 'منتخب نوا', 'jobs' => 'پردازش ناموفق'];
+        $tabs = ['overview' => 'نمای کلی', 'history' => 'سوابق مدیریت', 'albums' => 'آلبوم‌ها', 'users' => 'کاربران', 'tracks' => 'آهنگ‌ها', 'comments' => 'نظرات', 'reports' => 'گزارش‌ها', 'genres' => 'سبک‌ها', 'featured' => 'منتخب نوا', 'jobs' => 'پردازش ناموفق'];
         abort_unless(isset($tabs[$tab]), 404);
-        $featured = DB::table('featured_tracks')->pluck('track_id');
+        $r->validate(['q' => 'nullable|string|max:150']);
+        $term = '%'.Persian::key($r->q).'%';
+        $featured = in_array($tab, ['tracks', 'featured']) ? DB::table('featured_tracks')->pluck('track_id') : collect();
         $items = match ($tab) {
-            'users' => User::when($r->q, fn ($q) => $q->where('search_key', 'like', '%'.Persian::key($r->q).'%')->orWhere('username', 'like', '%'.$r->q.'%')->orWhere('email', $r->q)),
-            'tracks','featured','jobs' => Track::with('user')->when($tab === 'jobs', fn ($q) => $q->where('processing_status', 'failed'))->when($tab === 'featured', fn ($q) => $q->whereIn('id', $featured)),
-            'comments' => Comment::with('user', 'track'),
-            'reports' => Report::query(),'genres' => Genre::query(),default => DB::table('moderation_actions')
+            'users' => User::when($r->q, fn ($q) => $q->where(fn ($user) => $user->where('search_key', 'like', $term)->orWhere('username', 'like', '%'.$r->q.'%')->orWhere('email', $r->q))),
+            'tracks','featured','jobs' => Track::with(['user', 'releases'])->when($r->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('search_key', 'like', $term)->orWhereHas('artist', fn ($a) => $a->where('search_key', 'like', $term))->orWhereHas('releases', fn ($a) => $a->where('playlists.search_key', 'like', $term))))
+                ->when($r->filled('album'), fn ($q) => $q->whereHas('releases', fn ($a) => $a->where('playlists.id', $r->integer('album'))))
+                ->when($r->input('type') === 'single', fn ($q) => $q->doesntHave('releases'))
+                ->when($r->input('type') === 'album', fn ($q) => $q->has('releases'))
+                ->when($tab === 'jobs', fn ($q) => $q->where('processing_status', 'failed'))->when($tab === 'featured', fn ($q) => $q->whereIn('id', $featured)),
+            'albums' => Playlist::whereHas('album')->withCount('tracks')->when($r->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('search_key', 'like', $term)->orWhereHas('album.artist', fn ($a) => $a->where('search_key', 'like', $term)))),
+            'comments' => Comment::with('user', 'track')->when($r->filled('q'), fn ($q) => $q->where('body', 'like', '%'.$r->q.'%')),
+            'reports' => Report::when($r->input('state') === 'pending', fn ($q) => $q->where('action', 'pending')),'genres' => Genre::query(),default => DB::table('moderation_actions')
         };
         if ($r->filled('target') && $tab !== 'overview') {
             $items->where('id', $r->integer('target'));
-        }$items = $items->latest('id')->paginate(30)->withQueryString();
-        $stats = ['کاربران' => User::count(), 'آهنگ‌ها' => Track::count(), 'پخش' => Play::count(), 'گزارش باز' => Report::where('action', 'pending')->count()];
+        }
+        $items = $items->latest('id')->paginate($tab === 'overview' ? 5 : 20)->withQueryString();
+        $queues = $tab === 'overview' ? [
+            ['revisions', 'پیشنهادهای ویرایش', DB::table('metadata_revisions')->where('state', 'pending')->count(), 'sliders-vertical'],
+            ['submissions?state=pending', 'مشارکت‌های جدید', DB::table('upload_sessions')->where('state', 'pending')->count(), 'upload'],
+            ['reports?state=pending', 'گزارش‌های باز', Report::where('action', 'pending')->count(), 'bell'],
+            ['jobs', 'پردازش ناموفق', Track::where('processing_status', 'failed')->count(), 'refresh-cw'],
+            ['ownership', 'درخواست‌های مالکیت', DB::table('artist_claims')->count(), 'badge-check'],
+        ] : [];
+        $stats = $tab === 'overview' ? ['کاربران' => User::count(), 'آهنگ‌ها' => Track::count(), 'پخش' => Play::count(), 'آلبوم‌ها' => Playlist::whereHas('album')->count()] : [];
 
-        return view('admin', compact('tabs', 'tab', 'items', 'stats', 'featured'));
+        return view('admin', compact('tabs', 'tab', 'items', 'stats', 'featured', 'queues'));
     }
 
     public function action(Request $r): RedirectResponse
