@@ -1,0 +1,1 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>نوا</title><body style="background:#121212;color:white;text-align:center;padding:20vh 4vw;font-family:sans-serif"><h1>مشکلی در پخش یا نمایش صفحه پیش آمد.</h1><a style="color:#ff7522" href="/">بازگشت به نوا</a></body></html>

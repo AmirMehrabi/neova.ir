@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+@source '../views';
+@source '../js';
+@font-face {
+    font-family: Vazirmatn;
+    src: url('../../public/fonts/vazirmatn.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+@theme {
+    --font-sans: Vazirmatn, sans-serif;
+    --color-base: #121212;
+    --color-panel: #242424;
+    --color-muted: #a3a3a3;
+    --color-accent: #ff620e;
+}
+[x-cloak] {
+    display: none !important;
+}
+body {
+    color-scheme: dark;
+}
+button,
+select,
+input[type='range'] {
+    cursor: pointer;
+}
+button {
+    transition:
+        color 0.15s,
+        opacity 0.15s;
+}
+button:hover {
+    opacity: 0.85;
+}
+header button:hover {
+    color: white;
+}
+:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+input {
+    accent-color: var(--color-accent);
+}
+option {
+    background: var(--color-panel);
+}
+[aria-pressed='true'] {
+    color: var(--color-accent);
+}
+.shelf {
+    scrollbar-width: none;
+}
+.shelf article {
+    width: clamp(132px, 40vw, 158px);
+}
+@media (min-width: 1024px) {
+    .shelf article {
+        width: 19.2%;
+    }
+}
+@media (hover: none) {
+    .cover-actions {
+        opacity: 1;
+    }
+    .cover-actions > button > span {
+        width: 40px;
+        height: 40px;
+        opacity: 0.9;
+    }
+    .cover-actions > div {
+        background: #000a;
+        border-radius: 20px;
+        padding: 2px 6px;
+        gap: 6px;
+    }
+    .cover-actions > div button {
+        padding: 3px;
+    }
+}
+@layer base {
+    h1 {
+        @apply mb-6 text-2xl font-black sm:text-3xl;
+    }
+    h2 {
+        @apply text-xl font-bold;
+    }
+    a:hover {
+        color: #ff864a;
+    }
+    label {
+        @apply block text-sm text-gray-200;
+    }
+    summary {
+        @apply cursor-pointer font-bold;
+    }
+    button:disabled {
+        @apply opacity-40 cursor-not-allowed;
+    }
+    input:not(
+        [type='hidden'],
+        [type='range'],
+        [type='checkbox'],
+        [type='search']
+    ),
+    textarea,
+    select {
+        @apply mt-2 block w-full min-w-0 rounded-md border border-white/15 bg-[#161616] p-3 text-white;
+    }
+    input[type='file']::file-selector-button {
+        @apply me-3 cursor-pointer rounded bg-white/10 px-2 py-1;
+    }
+    textarea {
+        min-height: 90px;
+    }
+    article,
+    section {
+        scroll-margin: 72px;
+    }
+}
+@layer components {
+    .btn,
+    .primary,
+    .tabs a {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-2 text-sm font-bold transition hover:bg-white/10;
+    }
+    .primary,
+    .tabs .chosen {
+        @apply border-transparent bg-white text-black hover:bg-gray-200 hover:text-black;
+    }
+    .box {
+        @apply rounded-lg border border-white/10 bg-[#1c1c1c] p-4 sm:p-6;
+    }
+    .notice {
+        @apply mb-6 rounded-lg bg-panel px-5 py-4 text-sm;
+    }
+    .tabs {
+        @apply mb-7 mt-5 flex flex-wrap items-center gap-2;
+    }
+    .cards {
+        @apply mb-6 grid grid-cols-2 gap-5 sm:grid-cols-4 md:gap-8 lg:grid-cols-5 xl:grid-cols-6;
+    }
+    .pop {
+        @apply z-50 max-h-[70vh] overflow-auto rounded-lg border border-white/10 bg-panel p-2 text-sm text-white shadow-xl;
+    }
+    .pop a {
+        @apply block rounded p-3 hover:bg-white/10;
+    }
+    .cards article > button,
+    .shelf article > button {
+        @apply mt-2;
+    }
+}
