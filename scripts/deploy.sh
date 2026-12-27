@@ -43,3 +43,14 @@ if [[ -f "$previous/.revision" ]]; then
     fi
 fi
 php artisan queue:restart -n
+# Keep the current release and four rollback candidates. Never prune the live target.
+python3 - <<'PY'
+from pathlib import Path
+import shutil
+root = Path('/srv/neova/releases')
+active = Path('/srv/neova/live/current').resolve()
+backups = sorted((p for p in root.iterdir() if p != active and not p.is_symlink()
+                  and (p / '.revision').is_file()), key=lambda p: p.stat().st_mtime, reverse=True)
+for old in backups[4:]:
+    shutil.rmtree(old)
+PY
